@@ -238,7 +238,7 @@ if st.session_state.running:
 
 # ── Results ───────────────────────────────────────────────────────────────────
 if st.session_state.table and st.session_state.report:
-    st.markdown("### 📊 Comparison Table")
+    st.markdown("<h3 style='color:#e6eaf7';> Comparison Table </h3>", unsafe_allow_html=True)
 
     table_data = st.session_state.table
     competitors = table_data["competitors"]
@@ -250,9 +250,9 @@ if st.session_state.table and st.session_state.report:
     df = pd.DataFrame(rows, index=competitors).T
     st.dataframe(df, use_container_width=True)
 
-    st.markdown("### 📝 Narrative Summary")
+    st.markdown("<h3 style='color:#e6eaf7';> Narrative Summary </h3>", unsafe_allow_html=True)
     st.markdown(
-        f"<div class='result-card'>{st.session_state.report}</div>",
+        f"<div class='result-card' style='color:#cfd1d6';>{st.session_state.report}</div>",
         unsafe_allow_html=True,
     )
 
