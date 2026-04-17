@@ -1,4 +1,6 @@
+import pandas as pd
 import streamlit as st
+from agent import run_research_agent
 
 # ── Page config ──────────────────────────────────────────────────────────────
 st.set_page_config(
@@ -203,34 +205,13 @@ if st.button("🚀 Run Research", disabled=run_disabled, use_container_width=Fal
 # ── Agent execution (placeholder — will be replaced with real agent) ──────────
 if st.session_state.running:
     with st.spinner("Agent is researching... this may take 30–60 seconds."):
-
-        # ── TODO: Replace this block with real LangChain agent call ──────────
-        # from agent import run_research_agent
-        # result = run_research_agent(company, dimensions, num_competitors)
-        # st.session_state.table = result["table"]
-        # st.session_state.report = result["narrative"]
-        # ─────────────────────────────────────────────────────────────────────
-
-        # Placeholder output for UI testing
-        import time
-        time.sleep(2)
-
+        result = run_research_agent(company, dimensions, num_competitors)
         st.session_state.table = {
-            "competitors": ["Competitor A", "Competitor B", "Competitor C"],
-            "dimensions": dimensions,
-            "data": {
-                "Competitor A": {d: "Lorem ipsum finding..." for d in dimensions},
-                "Competitor B": {d: "Lorem ipsum finding..." for d in dimensions},
-                "Competitor C": {d: "Lorem ipsum finding..." for d in dimensions},
-            }
+            "competitors": result["competitors"],
+            "dimensions": result["dimensions"],
+            "data": result["data"],
         }
-
-        st.session_state.report = (
-            f"**Summary for {company}**\n\n"
-            "This is a placeholder narrative summary. Once the LangChain agent is wired up, "
-            "this section will contain a synthesized analysis comparing all competitors across "
-            "the selected dimensions, highlighting key differentiators and strategic insights."
-        )
+        st.session_state.report = result["narrative"]
 
         st.session_state.running = False
         st.rerun()
@@ -245,7 +226,6 @@ if st.session_state.table and st.session_state.report:
     dims = table_data["dimensions"]
 
     # Build a simple dict for st.dataframe
-    import pandas as pd
     rows = {dim: [table_data["data"][c][dim] for c in competitors] for dim in dims}
     df = pd.DataFrame(rows, index=competitors).T
     st.dataframe(df, use_container_width=True)
