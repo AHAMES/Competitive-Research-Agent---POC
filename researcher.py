@@ -147,49 +147,64 @@ def research_competitor(
     search,
 ) -> dict:
     """
-    Research a competitor across all dimensions.
-    Each dimension gets its own targeted search + a dimension-specific extraction prompt.
+    Research a competitor across all dimensions in a single LLM call.
+
+    Strategy:
+        - Run one broad Tavily search covering the competitor generally
+        - Build a single prompt that includes all dimension-specific instructions
+        - Ask the LLM to return a JSON object with all dimensions at once
+        - Reduces LLM calls from N (one per dimension) to 1 per competitor
+
     Returns: { dimension: "concise value" }
     """
     input_type = classification["type"]
-    results = {}
 
-    for dim in dimensions:
-        # Targeted search query per dimension
-        if input_type == "standalone_product":
-            query = f"{competitor} {dim.lower()} vs {company} product 2024 2025"
-        else:
-            query = f"{competitor} {dim.lower()} company suite 2024 2025"
+    # One broad search query covering the competitor holistically
+    if input_type == "standalone_product":
+        query = f"{competitor} pricing features reviews vs {company} 2024 2025"
+    else:
+        query = f"{competitor} suite pricing features strengths weaknesses 2024 2025"
 
-        search_results = search.invoke(query)
-        snippets = "\n".join([r["content"] for r in search_results])
+    search_results = search.invoke(query)
+    snippets = "\n".join([r["content"] for r in search_results])
 
-        # Use dimension-specific extraction instruction if available
-        extraction_instruction = DIMENSION_PROMPTS.get(dim, DEFAULT_DIMENSION_PROMPT)
+    # Build a combined instruction block for all dimensions
+    dims_instruction = "\n".join([
+        f'- "{dim}": {DIMENSION_PROMPTS.get(dim, DEFAULT_DIMENSION_PROMPT)}'
+        for dim in dimensions
+    ])
 
-        prompt = ChatPromptTemplate.from_messages([
-            ("system", (
-                "You are a competitive intelligence analyst extracting structured data. "
-                "Your task for this dimension:\n{instruction}\n\n"
-                "Use ONLY the search results provided. "
-                "If the information is not available, say so briefly. "
-                "Return ONLY the value — no labels, no markdown, no explanation."
-            )),
-            ("human", (
-                "Competitor: {competitor}\n"
-                "Dimension: {dim}\n\n"
-                "Search results:\n{snippets}"
-            )),
-        ])
+    dims_json_keys = ", ".join([f'"{dim}"' for dim in dimensions])
 
-        chain = prompt | llm | StrOutputParser()
-        value = chain.invoke({
-            "instruction": extraction_instruction,
-            "competitor": competitor,
-            "dim": dim,
-            "snippets": snippets,
-        })
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", (
+            "You are a competitive intelligence analyst extracting structured data. "
+            "Using ONLY the search results provided, fill in each dimension below "
+            "following its specific instruction:\n\n"
+            "{dims_instruction}\n\n"
+            "Return ONLY a valid JSON object whose keys are exactly: {dims_json_keys}. "
+            "No markdown, no explanation, no extra keys."
+        )),
+        ("human", (
+            "Competitor: {competitor}\n"
+            "Being compared to: {company}\n\n"
+            "Search results:\n{snippets}"
+        )),
+    ])
 
-        results[dim] = value.strip()
+    chain = prompt | llm | StrOutputParser()
+    raw = chain.invoke({
+        "dims_instruction": dims_instruction,
+        "dims_json_keys": dims_json_keys,
+        "competitor": competitor,
+        "company": company,
+        "snippets": snippets,
+    })
 
-    return results
+    try:
+        raw = raw.strip().lstrip("```json").rstrip("```").strip()
+        parsed = json.loads(raw)
+        # Ensure all requested dimensions are present
+        return {dim: parsed.get(dim, "Not found").strip() for dim in dimensions}
+    except Exception:
+        return {dim: "Data unavailable." for dim in dimensions}

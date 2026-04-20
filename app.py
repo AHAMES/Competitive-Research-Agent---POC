@@ -113,11 +113,8 @@ st.markdown("""
 # ── Default research dimensions ───────────────────────────────────────────────
 DEFAULT_DIMENSIONS = [
     "Pricing & plans",
-    "Key features",
-    "Target audience",
-    "Strengths",
-    "Weaknesses",
-    "Recent news / funding",
+    "Market share",
+    "Customer reviews",
 ]
 
 # ── Session state init ────────────────────────────────────────────────────────
