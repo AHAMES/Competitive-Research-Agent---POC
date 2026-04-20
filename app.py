@@ -136,6 +136,14 @@ st.markdown(
 )
 st.divider()
 
+# ── Disclaimer banner ─────────────────────────────────────────────────────────
+st.markdown("""
+<div class='disclaimer-banner' style='color:#e6eaf7';>
+    ⚠️ <span><strong>Demo project:</strong> Results are AI-generated from live web search and may be incomplete or inaccurate. Not intended for business decisions. The website is subject to LLM and Tavily free tier limits.</span>
+</div>
+""", unsafe_allow_html=True)
+
+
 
 # ── Input section ─────────────────────────────────────────────────────────────
 col1, col2 = st.columns([2, 1], gap="large")
@@ -162,7 +170,7 @@ st.caption("These are the default dimensions. Add, remove, or reorder to suit yo
 
 dimensions = st.multiselect(
     label="dimensions",
-    options=DEFAULT_DIMENSIONS + ["Market share", "Integrations", "Customer reviews", "Geographic focus"],
+    options=DEFAULT_DIMENSIONS + ["Key features", "Target audience", "Strengths", "Weaknesses", "Recent news / funding", "Integrations", "Geographic focus"],
     default=DEFAULT_DIMENSIONS,
     label_visibility="collapsed",
 )
